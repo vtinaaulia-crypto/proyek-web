@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Informasi Rekapitulasi Pembayaran Sampah (SIP-SAMPAH)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background-color: white !important; font-size: 12pt; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 antialiased flex flex-col min-h-screen">
+
+  <!-- TOP NAVBAR -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-emerald-800 rounded-lg">
+          <i data-lucide="trash-2" class="w-6 h-6 text-emerald-200"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">SIP-SAMPAH</h1>
+          <p class="text-xs text-emerald-200">Sistem Rekapitulasi & Pembayaran Iuran Sampah</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-4 text-sm">
+        <span class="hidden md:inline-block bg-emerald-800/60 px-3 py-1 rounded-full text-xs font-medium border border-emerald-600/50">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1"></i> <span id="currentDate"></span>
+        </span>
+        <div class="flex items-center space-x-2 border-l border-emerald-600 pl-4">
+          <div class="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center font-bold text-xs border border-emerald-400">
+            ADM
+          </div>
+          <span class="hidden sm:inline font-medium">Pengelola Kebersihan</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="bg-white border-b border-gray-200 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex space-x-2 sm:space-x-6 overflow-x-auto py-2" id="navTabs">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn flex items-center px-3 py-2 text-sm font-medium rounded-md text-emerald-700 bg-emerald-50 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 mr-2"></i> Dashboard
+        </button>
+        <button onclick="switchTab('warga')" id="tab-warga" class="tab-btn flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 transition">
+          <i data-lucide="users" class="w-4 h-4 mr-2"></i> Data Warga
+        </button>
+        <button onclick="switchTab('pembayaran')" id="tab-pembayaran" class="tab-btn flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 transition">
+          <i data-lucide="credit-card" class="w-4 h-4 mr-2"></i> Transaksi Bayar
+        </button>
+        <button onclick="switchTab('rekapitulasi')" id="tab-rekapitulasi" class="tab-btn flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2"></i> Rekapitulasi & Laporan
+        </button>
+        <button onclick="switchTab('tarif')" id="tab-tarif" class="tab-btn flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 transition">
+          <i data-lucide="settings" class="w-4 h-4 mr-2"></i> Tarif Iuran
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+
+    <!-- 1. DASHBOARD VIEW -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- STAT CARDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Warga/Pelanggan</p>
+            <h3 class="text-2xl font-bold text-gray-800 mt-1" id="stat-total-warga">0</h3>
+            <p class="text-xs text-emerald-600 mt-1 font-medium"><i data-lucide="check-circle" class="w-3 h-3 inline"></i> Terdaftar aktif</p>
+          </div>
+          <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
+            <i data-lucide="home" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Pemasukan Bulan Ini</p>
+            <h3 class="text-2xl font-bold text-emerald-700 mt-1" id="stat-pemasukan-bulan">Rp 0</h3>
+            <p class="text-xs text-emerald-600 mt-1 font-medium"><i data-lucide="trending-up" class="w-3 h-3 inline"></i> Target 100%</p>
+          </div>
+          <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Transaksi Hari Ini</p>
+            <h3 class="text-2xl font-bold text-gray-800 mt-1" id="stat-transaksi-hari">0</h3>
+            <p class="text-xs text-blue-600 mt-1 font-medium"><i data-lucide="clock" class="w-3 h-3 inline"></i> Pembayaran masuk</p>
+          </div>
+          <div class="p-3 bg-blue-100 text-blue-700 rounded-xl">
+            <i data-lucide="receipt" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Belum Bayar (Menunggak)</p>
+            <h3 class="text-2xl font-bold text-amber-600 mt-1" id="stat-menunggak">0</h3>
+            <p class="text-xs text-amber-600 mt-1 font-medium"><i data-lucide="alert-circle" class="w-3 h-3 inline"></i> Perlu penagihan</p>
+          </div>
+          <div class="p-3 bg-amber-100 text-amber-700 rounded-xl">
+            <i data-lucide="user-x" class="w-6 h-6"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS & PROGRESS SECTION -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-bold text-gray-800 text-base">Grafik Pemasukan Iuran Sampah (2026)</h2>
+            <span class="text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md">Satuan: Ribuan Rupiah</span>
+          </div>
+          <div class="h-64">
+            <canvas id="chartPendapatan"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-bold text-gray-800 text-base mb-3">Kepatuhan Pembayaran Per RT</h2>
+            <p class="text-xs text-gray-500 mb-4">Prosentase warga yang sudah melunasi iuran sampah bulan berjalan.</p>
+            
+            <div class="space-y-4" id="rtProgressList">
+              <!-- Dynamic JS RT Progress -->
+            </div>
+          </div>
+          <div class="mt-6 p-3 bg-emerald-50 rounded-lg border border-emerald-100 text-xs text-emerald-800">
+            <strong><i data-lucide="info" class="w-3.5 h-3.5 inline mr-1"></i> Catatan Kebersihan:</strong> Jadwal pengangkutan sampah wilayah RT 01-04 dilakukan setiap hari Senin, Rabu, dan Sabtu.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DATA WARGA VIEW -->
+    <section id="view-warga" class="space-y-4 hidden">
+      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1 flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-gray-400"></i>
+            <input type="text" id="searchWarga" oninput="renderTableWarga()" placeholder="Cari Nama, No Rumah, atau ID..." class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+          </div>
+          <select id="filterRT" onchange="renderTableWarga()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+            <option value="ALL">Semua RT</option>
+            <option value="RT 01">RT 01</option>
+            <option value="RT 02">RT 02</option>
+            <option value="RT 03">RT 03</option>
+            <option value="RT 04">RT 04</option>
+          </select>
+          <select id="filterKategori" onchange="renderTableWarga()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+            <option value="ALL">Semua Kategori</option>
+            <option value="Rumah Tangga Kecil">Rumah Tangga Kecil</option>
+            <option value="Rumah Tangga Besar">Rumah Tangga Besar</option>
+            <option value="Toko / Warung">Toko / Warung</option>
+            <option value="Usaha / Resto">Usaha / Resto</option>
+          </select>
+        </div>
+        <button onclick="openModalWarga()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-lg text-sm flex items-center justify-center transition">
+          <i data-lucide="plus-circle" class="w-4 h-4 mr-2"></i> Tambah Warga Baru
+        </button>
+      </div>
+
+      <!-- TABLE WARGA -->
+      <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-xs font-semibold tracking-wider">
+              <tr>
+                <th class="py-3 px-4">ID Warga</th>
+                <th class="py-3 px-4">Nama Lengkap</th>
+                <th class="py-3 px-4">Wilayah</th>
+                <th class="py-3 px-4">No. Rumah</th>
+                <th class="py-3 px-4">Kategori Bangunan</th>
+                <th class="py-3 px-4">Tarif / Bulan</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableWargaBody" class="divide-y divide-gray-100">
+              <!-- Dynamic JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TRANSAKSI PEMBAYARAN VIEW -->
+    <section id="view-pembayaran" class="space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- FORM PEMBAYARAN -->
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h2 class="font-bold text-gray-800 text-base mb-4 flex items-center">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600 mr-2"></i> Input Pembayaran Iuran
+          </h2>
+          <form id="formPembayaran" onsubmit="handleProsesBayar(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Pilih Warga / Pelanggan *</label>
+              <select id="bayarWargaId" required onchange="updateFormBayarInfo()" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+                <option value="">-- Pilih Warga --</option>
+              </select>
+            </div>
+
+            <div class="bg-emerald-50 p-3 rounded-lg text-xs space-y-1 text-emerald-900 border border-emerald-100 hidden" id="infoDetailWarga">
+              <p><strong>Alamat:</strong> <span id="infoAlamat">-</span></p>
+              <p><strong>Kategori:</strong> <span id="infoKategori">-</span></p>
+              <p><strong>Tarif Bulanan:</strong> <span id="infoTarif" class="font-bold text-emerald-700">-</span></p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Pembayaran Untuk Bulan *</label>
+              <select id="bayarBulan" required class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+                <option value="Januari 2026">Januari 2026</option>
+                <option value="Februari 2026">Februari 2026</option>
+                <option value="Maret 2026">Maret 2026</option>
+                <option value="April 2026">April 2026</option>
+                <option value="Mei 2026">Mei 2026</option>
+                <option value="Juni 2026">Juni 2026</option>
+                <option value="Juli 2026">Juli 2026</option>
+                <option value="Agustus 2026">Agustus 2026</option>
+                <option value="September 2026">September 2026</option>
+                <option value="Oktober 2026" selected>Oktober 2026</option>
+                <option value="November 2026">November 2026</option>
+                <option value="Desember 2026">Desember 2026</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Jumlah Nominal (Rp) *</label>
+              <input type="number" id="bayarNominal" required placeholder="Contoh: 25000" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Metode Pembayaran</label>
+              <select id="bayarMetode" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+                <option value="Tunai">Tunai / Cash</option>
+                <option value="QRIS / Transfer">QRIS / Transfer Bank</option>
+              </select>
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition shadow flex items-center justify-center">
+              <i data-lucide="check" class="w-4 h-4 mr-2"></i> Simpan Transaksi Pembayaran
+            </button>
+          </form>
+        </div>
+
+        <!-- RIWAYAT TRANSAKSI TERAKHIR -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-bold text-gray-800 text-base mb-4 flex items-center justify-between">
+              <span><i data-lucide="history" class="w-5 h-5 text-emerald-600 inline mr-2"></i> Riwayat Pembayaran Terbaru</span>
+              <span class="text-xs text-gray-500 font-normal">Real-time update</span>
+            </h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 text-xs uppercase font-semibold">
+                  <tr>
+                    <th class="py-2.5 px-3">No. Transaksi</th>
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Nama Warga</th>
+                    <th class="py-2.5 px-3">Periode</th>
+                    <th class="py-2.5 px-3">Jumlah</th>
+                    <th class="py-2.5 px-3 text-center">Struk</th>
+                  </tr>
+                </thead>
+                <tbody id="tableRiwayatBody" class="divide-y divide-gray-100">
+                  <!-- Dynamic JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. REKAPITULASI & LAPORAN VIEW -->
+    <section id="view-rekapitulasi" class="space-y-6 hidden">
+      <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Periode Bulan</label>
+            <select id="rekapBulan" onchange="renderRekapitulasi()" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+              <option value="Oktober 2026">Oktober 2026</option>
+              <option value="September 2026">September 2026</option>
+              <option value="Agustus 2026">Agustus 2026</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah RT</label>
+            <select id="rekapRT" onchange="renderRekapitulasi()" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+              <option value="ALL">Semua Wilayah RT</option>
+              <option value="RT 01">RT 01</option>
+              <option value="RT 02">RT 02</option>
+              <option value="RT 03">RT 03</option>
+              <option value="RT 04">RT 04</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Status Pembayaran</label>
+            <select id="rekapStatus" onchange="renderRekapitulasi()" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+              <option value="ALL">Semua Status</option>
+              <option value="LUNAS">LUNAS</option>
+              <option value="BELUM BAYAR">BELUM BAYAR</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-end gap-2">
+          <button onclick="triggerCetakLaporan()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-medium px-4 py-2 rounded-lg text-sm flex items-center justify-center transition">
+            <i data-lucide="printer" class="w-4 h-4 mr-2"></i> Cetak Laporan (PDF)
+          </button>
+        </div>
+      </div>
+
+      <!-- REKAP SUMMARY CARDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
+          <p class="text-xs text-emerald-800 font-medium uppercase">Total Potensi Tagihan</p>
+          <h4 class="text-xl font-bold text-emerald-900 mt-1" id="rekapTotalPotensi">Rp 0</h4>
+        </div>
+        <div class="bg-green-50 border border-green-200 p-4 rounded-xl">
+          <p class="text-xs text-green-800 font-medium uppercase">Total Terrerima (Lunas)</p>
+          <h4 class="text-xl font-bold text-green-900 mt-1" id="rekapTotalLunas">Rp 0</h4>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl">
+          <p class="text-xs text-amber-800 font-medium uppercase">Total Tunggakan</p>
+          <h4 class="text-xl font-bold text-amber-900 mt-1" id="rekapTotalTunggakan">Rp 0</h4>
+        </div>
+      </div>
+
+      <!-- MATRIKS REKAP TABLE -->
+      <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+          <h3 class="font-bold text-gray-800 text-sm">Matriks Rekapitulasi Pembayaran Warga</h3>
+          <span class="text-xs text-gray-500" id="rekapCountInfo">Memuat data...</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-xs font-semibold">
+              <tr>
+                <th class="py-3 px-4">No</th>
+                <th class="py-3 px-4">Nama Warga</th>
+                <th class="py-3 px-4">RT / No. Rumah</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Tarif</th>
+                <th class="py-3 px-4">Status Okt 2026</th>
+                <th class="py-3 px-4">Tgl Pembayaran</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableRekapBody" class="divide-y divide-gray-100">
+              <!-- Dynamic JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. TARIF VIEW -->
+    <section id="view-tarif" class="space-y-6 hidden">
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm max-w-3xl mx-auto">
+        <h2 class="font-bold text-gray-800 text-base mb-2">Pengaturan Tarif Iuran Kebersihan & Sampah</h2>
+        <p class="text-xs text-gray-500 mb-6">Besaran iuran bulanan ditentukan berdasarkan kategori tipe bangunan atau jenis aktivitas usaha.</p>
+
+        <div class="space-y-4" id="tarifList">
+          <!-- Dynamic JS Tarif List -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PRINT-ONLY VIEW FOR LAPORAN -->
+  <div id="printArea" class="print-only p-8">
+    <div class="text-center border-b-2 border-gray-800 pb-4 mb-6">
+      <h1 class="text-2xl font-bold uppercase tracking-wider">Pengelola Kebersihan Lingkungan RW 05</h1>
+      <p class="text-sm">Sistem Informasi Rekapitulasi Pembayaran Iuran Sampah & Kebersihan</p>
+      <p class="text-xs text-gray-600 mt-1">Laporan Resmi Rekapitulasi Pembayaran Iuran Sampah</p>
+    </div>
+
+    <div class="flex justify-between text-xs mb-4">
+      <div>
+        <p><strong>Periode Laporan:</strong> <span id="printPeriode">-</span></p>
+        <p><strong>Wilayah:</strong> <span id="printWilayah">-</span></p>
+      </div>
+      <div class="text-right">
+        <p><strong>Tanggal Cetak:</strong> <span id="printTglCetak">-</span></p>
+        <p><strong>Status Filter:</strong> <span id="printStatusFilter">-</span></p>
+      </div>
+    </div>
+
+    <table class="w-full border-collapse border border-gray-400 text-xs mb-8">
+      <thead>
+        <tr class="bg-gray-100">
+          <th class="border border-gray-400 p-2 text-left">No</th>
+          <th class="border border-gray-400 p-2 text-left">ID</th>
+          <th class="border border-gray-400 p-2 text-left">Nama Warga</th>
+          <th class="border border-gray-400 p-2 text-left">RT / No. Rumah</th>
+          <th class="border border-gray-400 p-2 text-left">Kategori</th>
+          <th class="border border-gray-400 p-2 text-right">Tarif (Rp)</th>
+          <th class="border border-gray-400 p-2 text-center">Status</th>
+          <th class="border border-gray-400 p-2 text-center">Tgl Bayar</th>
+        </tr>
+      </thead>
+      <tbody id="printTableBody">
+        <!-- Dynamic JS -->
+      </tbody>
+    </table>
+
+    <div class="flex justify-between items-end text-xs mt-12">
+      <div class="text-center w-48">
+        <p>Mengetahui,</p>
+        <p class="font-bold mt-1 mb-16">Ketua RW 05</p>
+        <p class="font-bold underline">( H. Budi Santoso )</p>
+      </div>
+      <div class="text-center w-48">
+        <p>Pengelola Kebersihan,</p>
+        <p class="font-bold mt-1 mb-16">Bendahara Kebersihan</p>
+        <p class="font-bold underline">( Ahmad Fauzi )</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ADD/EDIT WARGA -->
+  <div id="modalWarga" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden no-print">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl relative">
+      <button onclick="closeModalWarga()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="text-base font-bold text-gray-800 mb-4" id="modalWargaTitle">Tambah Warga Baru</h3>
+      
+      <form id="formWarga" onsubmit="handleSaveWarga(event)" class="space-y-4">
+        <input type="hidden" id="wargaIndex" value="-1">
+        
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap *</label>
+          <input type="text" id="wargaNama" required placeholder="Contoh: Budi Prasetyo" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Wilayah RT *</label>
+            <select id="wargaRT" required class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+              <option value="RT 01">RT 01</option>
+              <option value="RT 02">RT 02</option>
+              <option value="RT 03">RT 03</option>
+              <option value="RT 04">RT 04</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">No. Rumah / Blok *</label>
+            <input type="text" id="wargaNoRumah" required placeholder="Contoh: A-12" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori Bangunan / Usaha *</label>
+          <select id="wargaKategori" required class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+            <option value="Rumah Tangga Kecil">Rumah Tangga Kecil (Rp 15.000)</option>
+            <option value="Rumah Tangga Besar">Rumah Tangga Besar (Rp 25.000)</option>
+            <option value="Toko / Warung">Toko / Warung (Rp 35.000)</option>
+            <option value="Usaha / Resto">Usaha / Resto (Rp 50.000)</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end space-x-2 pt-3">
+          <button type="button" onclick="closeModalWarga()" class="px-4 py-2 border border-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-50">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL STRUK / KUITANSI -->
+  <div id="modalStruk" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden no-print">
+    <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl relative border-t-4 border-emerald-600">
+      <button onclick="closeModalStruk()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div id="strukPrintArea" class="text-center font-mono text-xs text-gray-800 space-y-3">
+        <div class="border-b border-dashed border-gray-300 pb-3">
+          <p class="font-bold text-sm uppercase">KUITANSI IURAN SAMPAH</p>
+          <p class="text-[10px] text-gray-500">Pengelola Kebersihan Lingkungan</p>
+          <p class="text-[10px] text-gray-500" id="strukNo">No: -</p>
+        </div>
+
+        <div class="text-left space-y-1 py-1">
+          <p class="flex justify-between"><span>Tanggal:</span> <span id="strukTgl">-</span></p>
+          <p class="flex justify-between"><span>ID / Nama:</span> <span id="strukWarga" class="font-bold">-</span></p>
+          <p class="flex justify-between"><span>Wilayah:</span> <span id="strukRT">-</span></p>
+          <p class="flex justify-between"><span>Periode:</span> <span id="strukPeriode" class="font-bold text-emerald-700">-</span></p>
+          <p class="flex justify-between"><span>Metode:</span> <span id="strukMetode">-</span></p>
+        </div>
+
+        <div class="border-t border-b border-dashed border-gray-300 py-2 my-2 flex justify-between items-center text-sm font-bold">
+          <span>TOTAL BAYAR</span>
+          <span id="strukTotal" class="text-emerald-700">Rp 0</span>
+        </div>
+
+        <div class="text-[10px] text-gray-500 pt-1">
+          <p>Status: <strong class="text-emerald-600">LUNAS / SAH</strong></p>
+          <p class="mt-2">Terima kasih atas keikutsertaan Anda menjaga kebersihan lingkungan!</p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex gap-2">
+        <button onclick="window.print()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg text-xs flex items-center justify-center">
+          <i data-lucide="printer" class="w-3.5 h-3.5 mr-1.5"></i> Cetak Struk
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-gray-200 mt-auto py-4 text-center text-xs text-gray-500 no-print">
+    <p>© 2026 SIP-SAMPAH — Sistem Informasi Rekapitulasi & Pembayaran Kebersihan Lingkungan</p>
+  </footer>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    // ----------------------------------------------------
+    // INITIAL MOCK DATA & STORAGE LOGIC
+    // ----------------------------------------------------
+    const defaultTarif = [
+      { id: 'RTK', nama: 'Rumah Tangga Kecil', nominal: 15000, desc: 'Rumah tipe < 36, iuran standar bulanan' },
+      { id: 'RTB', nama: 'Rumah Tangga Besar', nominal: 25000, desc: 'Rumah tipe > 36 atau bertingkat' },
+      { id: 'TKW', nama: 'Toko / Warung', nominal: 35000, desc: 'Kios, toko kelontong, dan warung makan kecil' },
+      { id: 'USH', nama: 'Usaha / Resto', nominal: 50000, desc: 'Restoran, kafe, minimarket, atau usaha komersial' }
+    ];
+
+    const defaultWarga = [
+      { id: 'WRG-001', nama: 'Budi Santoso', rt: 'RT 01', noRumah: 'A-01', kategori: 'Rumah Tangga Kecil', tarif: 15000 },
+      { id: 'WRG-002', nama: 'Siti Aminah', rt: 'RT 01', noRumah: 'A-05', kategori: 'Rumah Tangga Besar', tarif: 25000 },
+      { id: 'WRG-003', nama: 'Hendra Wijaya', rt: 'RT 02', noRumah: 'B-12', kategori: 'Toko / Warung', tarif: 35000 },
+      { id: 'WRG-004', nama: 'Rina Kusuma', rt: 'RT 02', noRumah: 'B-14', kategori: 'Rumah Tangga Kecil', tarif: 15000 },
+      { id: 'WRG-005', nama: 'Agus Pratama', rt: 'RT 03', noRumah: 'C-02', kategori: 'Usaha / Resto', tarif: 50000 },
+      { id: 'WRG-006', nama: 'Dewi Lestari', rt: 'RT 03', noRumah: 'C-08', kategori: 'Rumah Tangga Besar', tarif: 25000 },
+      { id: 'WRG-007', nama: 'Eko Raharjo', rt: 'RT 04', noRumah: 'D-03', kategori: 'Rumah Tangga Kecil', tarif: 15000 },
+      { id: 'WRG-008', nama: 'Maya Putri', rt: 'RT 04', noRumah: 'D-10', kategori: 'Toko / Warung', tarif: 35000 }
+    ];
+
+    const defaultTransaksi = [
+      { idTrx: 'TRX-1001', wargaId: 'WRG-001', nama: 'Budi Santoso', rt: 'RT 01', periode: 'Oktober 2026', nominal: 15000, tgl: '2026-10-01', metode: 'Tunai' },
+      { idTrx: 'TRX-1002', wargaId: 'WRG-003', nama: 'Hendra Wijaya', rt: 'RT 02', periode: 'Oktober 2026', nominal: 35000, tgl: '2026-10-02', metode: 'QRIS / Transfer' },
+      { idTrx: 'TRX-1003', wargaId: 'WRG-005', nama: 'Agus Pratama', rt: 'RT 03', periode: 'Oktober 2026', nominal: 50000, tgl: '2026-10-03', metode: 'Tunai' },
+      { idTrx: 'TRX-1004', wargaId: 'WRG-007', nama: 'Eko Raharjo', rt: 'RT 04', periode: 'Oktober 2026', nominal: 15000, tgl: '2026-10-04', metode: 'Tunai' }
+    ];
+
+    // Load data from LocalStorage or Fallback
+    let wargaData = JSON.parse(localStorage.getItem('sip_warga')) || defaultWarga;
+    let transaksiData = JSON.parse(localStorage.getItem('sip_transaksi')) || defaultTransaksi;
+    let tarifData = JSON.parse(localStorage.getItem('sip_tarif')) || defaultTarif;
+
+    function saveData() {
+      localStorage.setItem('sip_warga', JSON.stringify(wargaData));
+      localStorage.setItem('sip_transaksi', JSON.stringify(transaksiData));
+      localStorage.setItem('sip_tarif', JSON.stringify(tarifData));
+    }
+
+    // ----------------------------------------------------
+    // INITIALIZATION & TAB NAVIGATION
+    // ----------------------------------------------------
+    let chartInstance = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      document.getElementById('currentDate').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      
+      initChart();
+      updateDashboardStats();
+      renderTableWarga();
+      populateWargaSelect();
+      renderRiwayatTransaksi();
+      renderRekapitulasi();
+      renderTarif();
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll('section[id^="view-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-emerald-700', 'bg-emerald-50');
+        btn.classList.add('text-gray-600');
+      });
+
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('text-gray-600');
+      activeBtn.classList.add('text-emerald-700', 'bg-emerald-50');
+
+      if(tabName === 'dashboard') {
+        updateDashboardStats();
+      } else if(tabName === 'pembayaran') {
+        populateWargaSelect();
+      } else if(tabName === 'rekapitulasi') {
+        renderRekapitulasi();
+      }
+    }
+
+    // ----------------------------------------------------
+    // FORMATTER UTILS
+    // ----------------------------------------------------
+    function formatRupiah(number) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
+    }
+
+    // ----------------------------------------------------
+    // DASHBOARD LOGIC & CHART
+    // ----------------------------------------------------
+    function updateDashboardStats() {
+      document.getElementById('stat-total-warga').innerText = wargaData.length;
+
+      // Pemasukan bulan ini (Oktober 2026)
+      const pemasukanBulanIni = transaksiData
+        .filter(t => t.periode === 'Oktober 2026')
+        .reduce((sum, t) => sum + t.nominal, 0);
+      document.getElementById('stat-pemasukan-bulan').innerText = formatRupiah(pemasukanBulanIni);
+
+      // Transaksi hari ini
+      const todayStr = new Date().toISOString().split('T')[0];
+      const trxHariIni = transaksiData.filter(t => t.tgl === todayStr).length;
+      document.getElementById('stat-transaksi-hari').innerText = trxHariIni;
+
+      // Menunggak
+      const lunasWargaIds = transaksiData.filter(t => t.periode === 'Oktober 2026').map(t => t.wargaId);
+      const menunggakCount = wargaData.filter(w => !lunasWargaIds.includes(w.id)).length;
+      document.getElementById('stat-menunggak').innerText = menunggakCount;
+
+      // Progress RT
+      renderRTProgress();
+    }
+
+    function renderRTProgress() {
+      const rts = ['RT 01', 'RT 02', 'RT 03', 'RT 04'];
+      const container = document.getElementById('rtProgressList');
+      container.innerHTML = '';
+
+      rts.forEach(rt => {
+        const totalInRT = wargaData.filter(w => w.rt === rt).length;
+        const lunasInRT = wargaData.filter(w => {
+          return w.rt === rt && transaksiData.some(t => t.wargaId === w.id && t.periode === 'Oktober 2026');
+        }).length;
+
+        const percent = totalInRT > 0 ? Math.round((lunasInRT / totalInRT) * 100) : 0;
+
+        container.innerHTML += `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-gray-700">${rt}</span>
+              <span class="text-emerald-700">${lunasInRT}/${totalInRT} Warga (${percent}%)</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+              <div class="bg-emerald-600 h-2 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function initChart() {
+      const ctx = document.getElementById('chartPendapatan').getContext('2d');
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt'],
+          datasets: [{
+            label: 'Pendapatan Iuran (Rp)',
+            data: [180000, 210000, 195000, 220000, 205000, 115000],
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) { return 'Rp ' + (value/1000) + 'k'; }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ----------------------------------------------------
+    // DATA WARGA LOGIC
+    // ----------------------------------------------------
+    function renderTableWarga() {
+      const search = document.getElementById('searchWarga').value.toLowerCase();
+      const filterRT = document.getElementById('filterRT').value;
+      const filterKat = document.getElementById('filterKategori').value;
+
+      const tbody = document.getElementById('tableWargaBody');
+      tbody.innerHTML = '';
+
+      const filtered = wargaData.filter(w => {
+        const matchSearch = w.nama.toLowerCase().includes(search) || w.id.toLowerCase().includes(search) || w.noRumah.toLowerCase().includes(search);
+        const matchRT = filterRT === 'ALL' || w.rt === filterRT;
+        const matchKat = filterKat === 'ALL' || w.kategori === filterKat;
+        return matchSearch && matchRT && matchKat;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400 text-xs">Data warga tidak ditemukan.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach((w, index) => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="py-3 px-4 font-mono text-xs font-semibold text-emerald-800">${w.id}</td>
+            <td class="py-3 px-4 font-medium text-gray-800">${w.nama}</td>
+            <td class="py-3 px-4"><span class="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded">${w.rt}</span></td>
+            <td class="py-3 px-4">${w.noRumah}</td>
+            <td class="py-3 px-4 text-xs text-gray-600">${w.kategori}</td>
+            <td class="py-3 px-4 font-semibold text-emerald-700">${formatRupiah(w.tarif)}</td>
+            <td class="py-3 px-4 text-center space-x-2">
+              <button onclick="editWarga('${w.id}')" class="text-blue-600 hover:text-blue-800 p-1"><i data-lucide="edit-3" class="w-4 h-4 inline"></i></button>
+              <button onclick="deleteWarga('${w.id}')" class="text-red-600 hover:text-red-800 p-1"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    function openModalWarga() {
+      document.getElementById('modalWargaTitle').innerText = 'Tambah Warga Baru';
+      document.getElementById('wargaIndex').value = '-1';
+      document.getElementById('formWarga').reset();
+      document.getElementById('modalWarga').classList.remove('hidden');
+    }
+
+    function closeModalWarga() {
+      document.getElementById('modalWarga').classList.add('hidden');
+    }
+
+    function handleSaveWarga(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('wargaIndex').value);
+      const nama = document.getElementById('wargaNama').value;
+      const rt = document.getElementById('wargaRT').value;
+      const noRumah = document.getElementById('wargaNoRumah').value;
+      const kategori = document.getElementById('wargaKategori').value;
+
+      // Ambil tarif default berdasarkan kategori
+      const tItem = tarifData.find(t => t.nama === kategori);
+      const tarif = tItem ? tItem.nominal : 15000;
+
+      if (idx === -1) {
+        // New
+        const newId = 'WRG-' + String(wargaData.length + 1).padStart(3, '0');
+        wargaData.push({ id: newId, nama, rt, noRumah, kategori, tarif });
+      } else {
+        // Edit
+        wargaData[idx].nama = nama;
+        wargaData[idx].rt = rt;
+        wargaData[idx].noRumah = noRumah;
+        wargaData[idx].kategori = kategori;
+        wargaData[idx].tarif = tarif;
+      }
+
+      saveData();
+      renderTableWarga();
+      closeModalWarga();
+      alert('Data warga berhasil disimpan!');
+    }
+
+    function editWarga(id) {
+      const idx = wargaData.findIndex(w => w.id === id);
+      if (idx === -1) return;
+      const w = wargaData[idx];
+
+      document.getElementById('modalWargaTitle').innerText = 'Edit Data Warga';
+      document.getElementById('wargaIndex').value = idx;
+      document.getElementById('wargaNama').value = w.nama;
+      document.getElementById('wargaRT').value = w.rt;
+      document.getElementById('wargaNoRumah').value = w.noRumah;
+      document.getElementById('wargaKategori').value = w.kategori;
+
+      document.getElementById('modalWarga').classList.remove('hidden');
+    }
+
+    function deleteWarga(id) {
+      if (confirm(`Yakin ingin menghapus data warga ${id}?`)) {
+        wargaData = wargaData.filter(w => w.id !== id);
+        saveData();
+        renderTableWarga();
+      }
+    }
+
+    // ----------------------------------------------------
+    // TRANSAKSI LOGIC
+    // ----------------------------------------------------
+    function populateWargaSelect() {
+      const select = document.getElementById('bayarWargaId');
+      select.innerHTML = '<option value="">-- Pilih Warga --</option>';
+      wargaData.forEach(w => {
+        select.innerHTML += `<option value="${w.id}">${w.id} - ${w.nama} (${w.rt} / ${w.noRumah})</option>`;
+      });
+    }
+
+    function updateFormBayarInfo() {
+      const id = document.getElementById('bayarWargaId').value;
+      const infoBox = document.getElementById('infoDetailWarga');
+      
+      if (!id) {
+        infoBox.classList.add('hidden');
+        return;
+      }
+
+      const w = wargaData.find(item => item.id === id);
+      if (w) {
+        document.getElementById('infoAlamat').innerText = `${w.rt}, No. Rumah ${w.noRumah}`;
+        document.getElementById('infoKategori').innerText = w.kategori;
+        document.getElementById('infoTarif').innerText = formatRupiah(w.tarif);
+        document.getElementById('bayarNominal').value = w.tarif;
+        infoBox.classList.remove('hidden');
+      }
+    }
+
+    function handleProsesBayar(e) {
+      e.preventDefault();
+      const wargaId = document.getElementById('bayarWargaId').value;
+      const bulan = document.getElementById('bayarBulan').value;
+      const nominal = parseInt(document.getElementById('bayarNominal').value);
+      const metode = document.getElementById('bayarMetode').value;
+
+      const w = wargaData.find(item => item.id === wargaId);
+      if (!w) return;
+
+      // Cek apakah sudah pernah bayar periode tsb
+      const exist = transaksiData.find(t => t.wargaId === wargaId && t.periode === bulan);
+      if (exist) {
+        alert(`Warga ${w.nama} sudah membayar iuran untuk periode ${bulan}!`);
+        return;
+      }
+
+      const newTrx = {
+        idTrx: 'TRX-' + Math.floor(1000 + Math.random() * 9000),
+        wargaId: w.id,
+        nama: w.nama,
+        rt: w.rt,
+        periode: bulan,
+        nominal: nominal,
+        tgl: new Date().toISOString().split('T')[0],
+        metode: metode
+      };
+
+      transaksiData.unshift(newTrx);
+      saveData();
+
+      renderRiwayatTransaksi();
+      document.getElementById('formPembayaran').reset();
+      document.getElementById('infoDetailWarga').classList.add('hidden');
+
+      // Buka modal struk
+      cetakStruk(newTrx.idTrx);
+    }
+
+    function renderRiwayatTransaksi() {
+      const tbody = document.getElementById('tableRiwayatBody');
+      tbody.innerHTML = '';
+
+      if (transaksiData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-gray-400 text-xs">Belum ada riwayat transaksi.</td></tr>`;
+        return;
+      }
+
+      transaksiData.slice(0, 10).forEach(t => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="py-2.5 px-3 font-mono text-xs font-semibold text-emerald-800">${t.idTrx}</td>
+            <td class="py-2.5 px-3 text-xs text-gray-500">${t.tgl}</td>
+            <td class="py-2.5 px-3 font-medium text-gray-800">${t.nama} <span class="text-xs text-gray-400">(${t.rt})</span></td>
+            <td class="py-2.5 px-3"><span class="bg-emerald-100 text-emerald-800 text-xs px-2 py-0.5 rounded-full font-medium">${t.periode}</span></td>
+            <td class="py-2.5 px-3 font-semibold text-emerald-700">${formatRupiah(t.nominal)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="cetakStruk('${t.idTrx}')" class="text-xs bg-gray-100 hover:bg-emerald-100 text-gray-700 hover:text-emerald-800 px-2.5 py-1 rounded border border-gray-200 transition">
+                <i data-lucide="receipt" class="w-3.5 h-3.5 inline mr-1"></i> Struk
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    function cetakStruk(idTrx) {
+      const t = transaksiData.find(item => item.idTrx === idTrx);
+      if (!t) return;
+
+      document.getElementById('strukNo').innerText = 'No: ' + t.idTrx;
+      document.getElementById('strukTgl').innerText = t.tgl;
+      document.getElementById('strukWarga').innerText = `${t.wargaId} - ${t.nama}`;
+      document.getElementById('strukRT').innerText = t.rt;
+      document.getElementById('strukPeriode').innerText = t.periode;
+      document.getElementById('strukMetode').innerText = t.metode;
+      document.getElementById('strukTotal').innerText = formatRupiah(t.nominal);
+
+      document.getElementById('modalStruk').classList.remove('hidden');
+    }
+
+    function closeModalStruk() {
+      document.getElementById('modalStruk').classList.add('hidden');
+    }
+
+    // ----------------------------------------------------
+    // REKAPITULASI & LAPORAN LOGIC
+    // ----------------------------------------------------
+    function renderRekapitulasi() {
+      const bulan = document.getElementById('rekapBulan').value;
+      const rtFilter = document.getElementById('rekapRT').value;
+      const statusFilter = document.getElementById('rekapStatus').value;
+
+      const tbody = document.getElementById('tableRekapBody');
+      tbody.innerHTML = '';
+
+      let totalPotensi = 0;
+      let totalLunas = 0;
+      let totalTunggakan = 0;
+      let count = 0;
+
+      const filteredWarga = wargaData.filter(w => rtFilter === 'ALL' || w.rt === rtFilter);
+
+      filteredWarga.forEach((w, index) => {
+        const trx = transaksiData.find(t => t.wargaId === w.id && t.periode === bulan);
+        const isLunas = !!trx;
+
+        // Filter status
+        if (statusFilter === 'LUNAS' && !isLunas) return;
+        if (statusFilter === 'BELUM BAYAR' && isLunas) return;
+
+        count++;
+        totalPotensi += w.tarif;
+        if (isLunas) {
+          totalLunas += w.tarif;
+        } else {
+          totalTunggakan += w.tarif;
+        }
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="py-3 px-4 font-mono text-xs text-gray-500">${index + 1}</td>
+            <td class="py-3 px-4 font-medium text-gray-800">${w.nama} <div class="text-xs text-gray-400">${w.id}</div></td>
+            <td class="py-3 px-4">${w.rt} / ${w.noRumah}</td>
+            <td class="py-3 px-4 text-xs text-gray-600">${w.kategori}</td>
+            <td class="py-3 px-4 font-semibold text-gray-700">${formatRupiah(w.tarif)}</td>
+            <td class="py-3 px-4">
+              ${isLunas 
+                ? `<span class="bg-green-100 text-green-800 text-xs px-2.5 py-1 rounded-full font-bold inline-flex items-center"><i data-lucide="check-circle" class="w-3 h-3 mr-1"></i> LUNAS</span>` 
+                : `<span class="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-full font-bold inline-flex items-center"><i data-lucide="clock" class="w-3 h-3 mr-1"></i> BELUM BAYAR</span>`
+              }
+            </td>
+            <td class="py-3 px-4 text-xs text-gray-500">${isLunas ? trx.tgl : '-'}</td>
+            <td class="py-3 px-4 text-center">
+              ${!isLunas ? `<button onclick="quickPay('${w.id}')" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded font-medium shadow-sm">Bayar</button>` : `<span class="text-xs text-gray-400">Selesai</span>`}
+            </td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('rekapTotalPotensi').innerText = formatRupiah(totalPotensi);
+      document.getElementById('rekapTotalLunas').innerText = formatRupiah(totalLunas);
+      document.getElementById('rekapTotalTunggakan').innerText = formatRupiah(totalTunggakan);
+      document.getElementById('rekapCountInfo').innerText = `Menampilkan ${count} data warga`;
+
+      lucide.createIcons();
+    }
+
+    function quickPay(wargaId) {
+      switchTab('pembayaran');
+      document.getElementById('bayarWargaId').value = wargaId;
+      updateFormBayarInfo();
+    }
+
+    function triggerCetakLaporan() {
+      const bulan = document.getElementById('rekapBulan').value;
+      const rtFilter = document.getElementById('rekapRT').value;
+      const statusFilter = document.getElementById('rekapStatus').value;
+
+      document.getElementById('printPeriode').innerText = bulan;
+      document.getElementById('printWilayah').innerText = rtFilter === 'ALL' ? 'Semua RT (RW 05)' : rtFilter;
+      document.getElementById('printStatusFilter').innerText = statusFilter;
+      document.getElementById('printTglCetak').innerText = new Date().toLocaleDateString('id-ID');
+
+      const printBody = document.getElementById('printTableBody');
+      printBody.innerHTML = '';
+
+      const filteredWarga = wargaData.filter(w => rtFilter === 'ALL' || w.rt === rtFilter);
+
+      filteredWarga.forEach((w, index) => {
+        const trx = transaksiData.find(t => t.wargaId === w.id && t.periode === bulan);
+        const isLunas = !!trx;
+
+        if (statusFilter === 'LUNAS' && !isLunas) return;
+        if (statusFilter === 'BELUM BAYAR' && isLunas) return;
+
+        printBody.innerHTML += `
+          <tr>
+            <td class="border border-gray-400 p-2 text-center">${index + 1}</td>
+            <td class="border border-gray-400 p-2 font-mono">${w.id}</td>
+            <td class="border border-gray-400 p-2 font-semibold">${w.nama}</td>
+            <td class="border border-gray-400 p-2">${w.rt} / ${w.noRumah}</td>
+            <td class="border border-gray-400 p-2">${w.kategori}</td>
+            <td class="border border-gray-400 p-2 text-right">${formatRupiah(w.tarif)}</td>
+            <td class="border border-gray-400 p-2 text-center font-bold ${isLunas ? 'text-green-700' : 'text-amber-700'}">${isLunas ? 'LUNAS' : 'MENUNGGAK'}</td>
+            <td class="border border-gray-400 p-2 text-center">${isLunas ? trx.tgl : '-'}</td>
+          </tr>
+        `;
+      });
+
+      window.print();
+    }
+
+    // ----------------------------------------------------
+    // TARIF LOGIC
+    // ----------------------------------------------------
+    function renderTarif() {
+      const container = document.getElementById('tarifList');
+      container.innerHTML = '';
+
+      tarifData.forEach(t => {
+        container.innerHTML += `
+          <div class="border border-gray-200 rounded-lg p-4 flex items-center justify-between hover:border-emerald-300 transition">
+            <div>
+              <h4 class="font-bold text-gray-800 text-sm">${t.nama}</h4>
+              <p class="text-xs text-gray-500 mt-0.5">${t.desc}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-lg font-bold text-emerald-700">${formatRupiah(t.nominal)}</span>
+              <span class="text-xs text-gray-400 block">/ bulan</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</body>
+</html>
